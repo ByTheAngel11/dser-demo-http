@@ -3,25 +3,27 @@ const hostname = "localhost";
  * Agregamos el evento click al botón fetchData del documento HTML
  */
 document.getElementById('fetchData').addEventListener('click', ()=> {
-    const etag = localStorage.getItem('etag');
-    
-    fetch(`http://${hostname}:3000/data`, {
+    const lastModified = localStorage.getItem('lastModified');
+
+    fetch(`http://${hostname}:3000/producto`, {
         method: 'GET',
-        headers: etag ? { 'If-None-Match': etag } : {}
+        headers: lastModified ? { 'If-Modified-Since': lastModified } : {}
     })
     .then(response => {
         if (response.status === 304) {
             // Los datos no han cambiado
+            const dataContainer = document.getElementById('dataContainer');
+            dataContainer.innerHTML = `<p>El producto no ha sido modificado.</p>`;
             console.log('Data is cached, not modified.');
             return Promise.resolve(null);
         } else {
             // Los datos han cambiado o es la primera vez
             return response.json().then(data => {
-                // Guardar el nuevo ETag
-                const newEtag = response.headers.get('ETag');
-                if (newEtag) {
-                    localStorage.setItem('etag', newEtag);
-                    console.log(newEtag);
+                // Guardar la nueva fecha de última modificación
+                const newLastModified = response.headers.get('Last-Modified');
+                if (newLastModified) {
+                    localStorage.setItem('lastModified', newLastModified);
+                    console.log(newLastModified);
                 }
                 return data;
             });
@@ -32,7 +34,8 @@ document.getElementById('fetchData').addEventListener('click', ()=> {
             // Mostrar los datos actualizados
             const dataContainer = document.getElementById('dataContainer');
             dataContainer.innerHTML = `
-                <p>${data.message}</p>
+                <p>Producto: ${data.nombre}</p>
+                <p>Precio: $${data.precio}</p>
             `;
         }
     })

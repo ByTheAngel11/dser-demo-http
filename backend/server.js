@@ -33,23 +33,25 @@ app.use(cors(corsOptions));
  * Definición de un endpoint de nuestra API
  */
 app.get('/data', (req, res) => {
-    const data = {
-        message: "Hola, este es la información en tu Caché :|"
+    const producto = {
+        id: 2,
+        nombre: "Smartphone",
+        precio: 599.99
     };
 
-    //ETag basado en el contenido
-    const etag = `"${Buffer.from(JSON.stringify(data)).toString('base64')}"`;
-    console.log(`etag ${etag}`);
+    // Fecha de última modificación del producto
+    const lastModified = new Date('2026-02-22T10:00:00Z');
+    res.setHeader('Last-Modified', lastModified.toUTCString());
 
-    // Verificar si el cliente tiene el ETag
-    if (req.headers['if-none-match'] === etag) {
-        // El recurso no ha cambiado, responde con 304 Not Modified
-        res.status(304).end();
-    } else {
-        // El recurso ha cambiado, responde con el ETag
-        res.setHeader('ETag', etag);
-        res.json(data);
+    // Verificar si el cliente envió el encabezado If-Modified-Since
+    const ifModifiedSince = req.headers['if-modified-since'];
+    if (ifModifiedSince && new Date(ifModifiedSince) >= lastModified) {
+        // El producto no ha cambiado, responde con 304 Not Modified
+        return res.status(304).end();
     }
+
+    // El producto ha cambiado o no se envió If-Modified-Since
+    res.json(producto);
 });
 
 app.get('/pokemon', (req, res) => {
@@ -64,4 +66,41 @@ app.get('/pokemon', (req, res) => {
 
     app.listen(port, () => {
     console.log(`Servidor corriendo en http://localhost:${port}`);
+});
+
+let producto = {
+    id: 1,
+    nombre: "Laptop Fer Nueva Neta nueva",
+    precio: 999.99,
+    updatedAt: new Date('2026-02-20T12:00:00Z') // Fecha inicial
+};
+
+app.get('/producto', (req, res) => {
+    // Fecha de última modificación del producto
+    const lastModified = producto.updatedAt;
+    res.setHeader('Last-Modified', lastModified.toUTCString());
+
+    // Verificar si el cliente envió el encabezado If-Modified-Since
+    const ifModifiedSince = req.headers['if-modified-since'];
+    if (ifModifiedSince && new Date(ifModifiedSince) >= lastModified) {
+        // El producto no ha cambiado, responde con 304 Not Modified
+        return res.status(304).end();
+    }
+
+    // El producto ha cambiado o no se envió If-Modified-Since
+    res.json({
+        id: producto.id,
+        nombre: producto.nombre,
+        precio: producto.precio
+    });
+});
+
+// Endpoint para modificar el producto manualmente
+app.post('/producto', (req, res) => {
+    // Simular una actualización del producto
+    producto.nombre = "Laptop Fer Actualizada";
+    producto.precio = 1099.99;
+    producto.updatedAt = new Date(); // Actualizar la fecha de última modificación
+
+    res.json({ message: "Producto actualizado correctamente." });
 });
